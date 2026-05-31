@@ -1,9 +1,10 @@
 "use client";
 
-import { use } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ChevronLeft } from "lucide-react";
+import type { Building } from "@/lib/types/building";
 
 const IfcViewer = dynamic(
   () => import("@/components/ifc-viewer").then((m) => m.IfcViewer),
@@ -24,6 +25,16 @@ export default function BuildingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const [building, setBuilding] = useState<Building | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(`/api/buildings/${id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Building | null) => setBuilding(data))
+      .catch(() => setBuilding(null))
+      .finally(() => setLoading(false));
+  }, [id]);
 
   return (
     <div className="space-y-6">
@@ -36,14 +47,24 @@ export default function BuildingDetailPage({
       </Link>
 
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Building detail</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {building?.name ?? "Building detail"}
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           ID: <span className="font-mono">{id}</span>
         </p>
       </div>
 
       <div className="h-[480px] overflow-hidden rounded-md border">
-        <IfcViewer url="/example.ifc" />
+        {loading ? (
+          <ViewerSkeleton />
+        ) : building?.ifcPath ? (
+          <IfcViewer url={building.ifcPath} />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            No model file for this building.
+          </div>
+        )}
       </div>
     </div>
   );

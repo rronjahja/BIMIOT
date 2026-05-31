@@ -1,32 +1,49 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import type { Building } from "@/lib/types/building";
 
-
 export default function BuildingsPage() {
     const [buildings, setBuildings] = useState<Building[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [uploading, setUploading] = useState(false);
     const fileInput = useRef<HTMLInputElement>(null);
 
-    function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    // Load the list from the database on mount
+    useEffect(() => {
+        fetch("/api/buildings")
+            .then((res) => res.json())
+            .then((data: Building[]) => setBuildings(data))
+            .catch(() => setBuildings([]))
+            .finally(() => setLoading(false));
+    }, []);
+
+    async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
         if (!file) return;
-        setBuildings((prev) => [
-            {
-                id: crypto.randomUUID(),
-                name: file.name.replace(/\.ifc$/i, ""),
-                status: "Processing",
-                uploadedAt: new Date().toLocaleString(),
-            },
-            ...prev,
-        ]);
         e.target.value = ""; // allow re-uploading the same file
+
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const res = await fetch("/api/buildings", {
+                method: "POST",
+                body: formData,
+            });
+            if (res.ok) {
+                const created: Building = await res.json();
+                setBuildings((prev) => [created, ...prev]);
+            }
+        } finally {
+            setUploading(false);
+        }
     }
 
     return (
@@ -38,9 +55,9 @@ export default function BuildingsPage() {
                         Upload and manage your BIM models.
                     </p>
                 </div>
-                <Button onClick={() => fileInput.current?.click()}>
+                <Button onClick={() => fileInput.current?.click()} disabled={uploading}>
                     <Upload className="mr-2 h-4 w-4" />
-                    Upload IFC
+                    {uploading ? "Uploading…" : "Upload IFC"}
                 </Button>
                 <input
                     ref={fileInput}
@@ -61,7 +78,13 @@ export default function BuildingsPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {buildings.length === 0 ? (
+                        {loading ? (
+                            <TableRow>
+                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                    Loading…
+                                </TableCell>
+                            </TableRow>
+                        ) : buildings.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                                     No buildings yet. Upload an IFC file to begin.
@@ -80,7 +103,9 @@ export default function BuildingsPage() {
                                             {b.status}
                                         </span>
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground">{b.uploadedAt}</TableCell>
+                                    <TableCell className="text-muted-foreground">
+                                        {new Date(b.uploadedAt).toLocaleString()}
+                                    </TableCell>
                                 </TableRow>
                             ))
                         )}

@@ -1,0 +1,21 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/db/generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Building {
+  id         String   @id @default(uuid())
+  name       String
+  status     String   @default("Processing")
+  ifcPath    String?
+  uploadedAt DateTime @default(now())
+}
