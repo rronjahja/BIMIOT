@@ -64,3 +64,13 @@ export function formatReading(type: string, value: number | null): string {
             return String(value);
     }
 }
+
+// Map a temperature (°C) to a blue→red color across the 16–30°C range.
+// Below 16 clamps to blue; above 30 clamps to red.
+export function temperatureToColor(celsius: number): { r: number; g: number; b: number } {
+  const min = 16;
+  const max = 30;
+  const t = Math.max(0, Math.min(1, (celsius - min) / (max - min)));
+  // Blue (0,0,1) → Red (1,0,0), interpolated through the red/blue channels.
+  return { r: t, g: 0, b: 1 - t };
+}

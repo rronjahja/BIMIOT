@@ -15,22 +15,36 @@ export type SpatialNode = {
     children: SpatialNode[];
 };
 
-// Framework-agnostic wrapper around the That Open engine.
-export class IfcEngine {
-    private components = new OBC.Components();
-    private container: HTMLElement;
-    private onSelect: (info: SelectedInfo | null) => void;
-    private onModelLoaded: (() => void) | undefined;
+type Callbacks = {
+    onSelect: (info: SelectedInfo | null) => void;
+    onModelLoaded: () => void;
+};
 
-    private disposed = false;
+const noop = () => { };
+
+// Singleton engine: Components + FragmentsManager worker are created and
+// initialized ONCE (per That Open's "init once per app" guidance) and reused
+// across navigations. The component attaches/detaches; models are swapped.
+export class IfcEngine {
+    private components: OBC.Components | null = null;
     private world: any = null;
     private fragments: any = null;
-    private model: any = null;
+    private ifcLoader: any = null;
     private clipper: any = null;
-    private selectedLocalId: number | null = null;
+    private model: any = null;
 
-    // Unique per engine instance so two dev-mode mounts never collide on one id.
-    private readonly modelId = "model-" + Math.random().toString(36).slice(2);
+    // Persistent host element the renderer lives in; moved between containers.
+    private hostEl: HTMLElement;
+
+    private initPromise: Promise<void> | null = null;
+    private currentModelId: string | null = null;
+    private attachToken = 0;
+
+    private selectedLocalId: number | null = null;
+    private highlightedMany: number[] = [];
+
+    private onSelect: (info: SelectedInfo | null) => void = noop;
+    private onModelLoaded: () => void = noop;
 
     private readonly mouse = new THREE.Vector2();
     private readonly highlightMaterial: FRAGS.MaterialDefinition = {
@@ -39,22 +53,158 @@ export class IfcEngine {
         opacity: 1,
         transparent: false,
     };
+    // Elements currently tinted by the coloring layer (separate from selection).
+    private coloredIds: number[] = [];
 
-    constructor(
+    constructor() {
+        this.hostEl = document.createElement("div");
+        this.hostEl.style.width = "100%";
+        this.hostEl.style.height = "100%";
+        this.hostEl.addEventListener("click", this.handleClick);
+        this.hostEl.addEventListener("dblclick", this.handleDoubleClick);
+    }
+
+    // One-time heavy setup. Safe to call repeatedly; only runs once.
+    private ensureInit(): Promise<void> {
+        if (this.initPromise) return this.initPromise;
+        this.initPromise = (async () => {
+            const components = new OBC.Components();
+            this.components = components;
+
+            const worlds = components.get(OBC.Worlds);
+            const world = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>();
+            this.world = world;
+
+            world.scene = new OBC.SimpleScene(components);
+            world.scene.setup();
+            world.scene.three.background = null;
+
+            world.renderer = new OBC.SimpleRenderer(components, this.hostEl);
+            world.camera = new OBC.OrthoPerspectiveCamera(components);
+
+            components.init();
+            world.camera.controls.setLookAt(10, 10, 10, 0, 0, 0);
+
+            this.ifcLoader = components.get(OBC.IfcLoader);
+            await this.ifcLoader.setup({
+                autoSetWasm: false,
+                wasm: { path: WEB_IFC_CDN, absolute: true },
+            });
+
+            this.fragments = components.get(OBC.FragmentsManager);
+            await this.fragments.init(FRAGMENTS_WORKER_PATH);
+            const fragments = this.fragments;
+
+            world.camera.controls.addEventListener("update", () =>
+                fragments.core.update()
+            );
+
+            const casters = components.get(OBC.Raycasters);
+            casters.get(world);
+            this.clipper = components.get(OBC.Clipper);
+            this.clipper.enabled = false;
+
+            fragments.list.onItemSet.add(({ value: m }: any) => {
+                this.model = m;
+                m.useCamera(world.camera.three);
+                world.scene.three.add(m.object);
+                fragments.core.update(true);
+
+                const box = new THREE.Box3().setFromObject(m.object);
+                const c = box.getCenter(new THREE.Vector3());
+                const s = box.getSize(new THREE.Vector3());
+                const d = (Math.max(s.x, s.y, s.z) || 10) * 1.5;
+                world.camera.controls.setLookAt(
+                    c.x + d, c.y + d, c.z + d, c.x, c.y, c.z, true
+                );
+            });
+        })();
+        return this.initPromise;
+    }
+
+    // Point the engine at a React container and load a model into it.
+    async attachAndLoad(
         container: HTMLElement,
-        onSelect: (info: SelectedInfo | null) => void,
-        onModelLoaded?: () => void
+        url: string,
+        callbacks: Callbacks
     ) {
-        this.container = container;
-        this.onSelect = onSelect;
-        this.onModelLoaded = onModelLoaded;
-        this.container.addEventListener("click", this.handleClick);
+        const token = ++this.attachToken;
+        this.onSelect = callbacks.onSelect;
+        this.onModelLoaded = callbacks.onModelLoaded;
+
+        container.appendChild(this.hostEl);
+        await this.ensureInit();
+        if (token !== this.attachToken) return; // detached/re-attached meanwhile
+
+        // Nudge the renderer to size to the (now visible) container.
+        window.dispatchEvent(new Event("resize"));
+
+        await this.loadModel(url, token);
+    }
+
+    // Stop using the current container; keep the engine alive.
+    detach() {
+        this.attachToken++;
+        this.onSelect = noop;
+        this.onModelLoaded = noop;
+        if (this.hostEl.parentElement) {
+            this.hostEl.parentElement.removeChild(this.hostEl);
+        }
+    }
+
+    private async loadModel(url: string, token: number) {
+        if (!this.ifcLoader || !this.fragments) return;
+
+        // Clear any previously loaded building.
+        if (this.currentModelId) {
+            const old = this.model;
+            if (old?.object && this.world) {
+                this.world.scene.three.remove(old.object);
+            }
+            try {
+                if (this.fragments.core?.disposeModel) {
+                    await this.fragments.core.disposeModel(this.currentModelId);
+                } else if (this.fragments.disposeModel) {
+                    await this.fragments.disposeModel(this.currentModelId);
+                }
+            } catch {
+                // Best-effort cleanup; ignore.
+            }
+            this.model = null;
+            this.currentModelId = null;
+            this.selectedLocalId = null;
+            this.highlightedMany = [];
+        }
+
+        const modelId = "model-" + Math.random().toString(36).slice(2);
+        this.currentModelId = modelId;
+
+        const res = await fetch(url);
+        if (token !== this.attachToken) return;
+        const buffer = new Uint8Array(await res.arrayBuffer());
+        if (token !== this.attachToken) return;
+
+        try {
+            await this.ifcLoader.load(buffer, false, modelId, {
+                processData: {},
+            });
+        } catch (err) {
+            if (token === this.attachToken) console.error("IFC load failed:", err);
+            return;
+        }
+
+        if (token !== this.attachToken) return;
+        this.onModelLoaded();
     }
 
     private async applySelection(localId: number | null) {
         const { model, fragments } = this;
         if (!model || !fragments) return;
 
+        if (this.highlightedMany.length) {
+            await model.resetHighlight(this.highlightedMany);
+            this.highlightedMany = [];
+        }
         if (this.selectedLocalId !== null) {
             await model.resetHighlight([this.selectedLocalId]);
         }
@@ -107,80 +257,64 @@ export class IfcEngine {
         this.applySelection(localId);
     }
 
-    async loadModel(url: string) {
-        const components = this.components;
-        const container = this.container;
+    async highlightElements(localIds: number[]) {
+        if (!this.model || !this.fragments) return;
 
-        const worlds = components.get(OBC.Worlds);
-        this.world = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>();
-        const world = this.world;
+        if (this.highlightedMany.length) {
+            await this.model.resetHighlight(this.highlightedMany);
+        }
+        if (this.selectedLocalId !== null) {
+            await this.model.resetHighlight([this.selectedLocalId]);
+            this.selectedLocalId = null;
+        }
 
-        world.scene = new OBC.SimpleScene(components);
-        world.scene.setup();
-        world.scene.three.background = null;
+        this.highlightedMany = localIds;
+        if (localIds.length) {
+            await this.model.highlight(localIds, this.highlightMaterial);
+        }
+        await this.fragments.core.update(true);
+    }
 
-        world.renderer = new OBC.SimpleRenderer(components, container);
-        world.camera = new OBC.OrthoPerspectiveCamera(components);
+// Apply a persistent color to a set of elements. Uses a distinct customId
+    // per color so this coexists with selection highlighting without collision.
+    async colorElements(localIds: number[], color: THREE.Color) {
+        if (!this.model || !this.fragments || localIds.length === 0) return;
 
-        components.init();
-        world.camera.controls.setLookAt(10, 10, 10, 0, 0, 0);
+        const material: FRAGS.MaterialDefinition = {
+            customId: "temp-" + color.getHexString(),
+            color,
+            renderedFaces: FRAGS.RenderedFaces.TWO,
+            opacity: 1,
+            transparent: false,
+        };
 
-        const ifcLoader = components.get(OBC.IfcLoader);
-        await ifcLoader.setup({
-            autoSetWasm: false,
-            wasm: { path: WEB_IFC_CDN, absolute: true },
-        });
-        if (this.disposed) return;
+        await this.model.highlight(localIds, material);
+        // Track them so clearColoring can reset exactly these.
+        for (const id of localIds) {
+            if (!this.coloredIds.includes(id)) this.coloredIds.push(id);
+        }
+        await this.fragments.core.update(true);
+    }
 
-        this.fragments = components.get(OBC.FragmentsManager);
-        const fragments = this.fragments;
-        fragments.init(FRAGMENTS_WORKER_PATH);
-
-        world.camera.controls.addEventListener("update", () =>
-            fragments.core.update()
+    // Remove all coloring-layer tints, restoring normal appearance.
+    // Does not disturb the current click-selection.
+    async clearColoring() {
+        if (!this.model || !this.fragments || this.coloredIds.length === 0) {
+            this.coloredIds = [];
+            return;
+        }
+        const toReset = this.coloredIds.filter(
+            (id) => id !== this.selectedLocalId
         );
-
-        // Clipping (section planes) needs a raycaster registered for this world.
-        const casters = components.get(OBC.Raycasters);
-        casters.get(world);
-        this.clipper = components.get(OBC.Clipper);
-        this.clipper.enabled = false;
-
-        // Double-click drops a section plane on the face under the cursor.
-        this.container.addEventListener("dblclick", this.handleDoubleClick);
-
-        fragments.list.onItemSet.add(({ value: m }: any) => {
-            this.model = m;
-            m.useCamera(world.camera.three);
-            world.scene.three.add(m.object);
-            fragments.core.update(true);
-
-            const box = new THREE.Box3().setFromObject(m.object);
-            const c = box.getCenter(new THREE.Vector3());
-            const s = box.getSize(new THREE.Vector3());
-            const d = (Math.max(s.x, s.y, s.z) || 10) * 1.5;
-            world.camera.controls.setLookAt(
-                c.x + d, c.y + d, c.z + d, c.x, c.y, c.z, true
-            );
-        });
-
-        const res = await fetch(url);
-        if (this.disposed) return;
-        const buffer = new Uint8Array(await res.arrayBuffer());
-        if (this.disposed) return;
-        await ifcLoader.load(buffer, false, this.modelId, {
-            processData: {
-                // progressCallback: (p: number) => console.log("converting", p),
-            },
-        });
-
-        // The model is now fully converted and registered in the worker.
-        if (this.disposed) return;
-        this.onModelLoaded?.();
+        if (toReset.length) {
+            await this.model.resetHighlight(toReset);
+        }
+        this.coloredIds = [];
+        await this.fragments.core.update(true);
     }
 
     async getSpatialTree(): Promise<SpatialNode[]> {
-        if (this.disposed || !this.model) return [];
+        if (!this.model) return [];
 
         let root: any;
         try {
@@ -188,7 +322,7 @@ export class IfcEngine {
         } catch {
             return [];
         }
-        if (this.disposed || !root) return [];
+        if (!root) return [];
 
         const ids: number[] = [];
         const walk = (n: any) => {
@@ -203,14 +337,13 @@ export class IfcEngine {
                 const dataArr = await this.model.getItemsData(ids, {
                     attributesDefault: true,
                 });
-                if (this.disposed) return [];
                 for (const data of dataArr ?? []) {
                     const id = (data as any)?._localId?.value;
                     const nm = (data as any)?.Name?.value;
                     if (id != null && nm) nameById.set(Number(id), String(nm));
                 }
             } catch {
-                // Names are best-effort.
+                // Names best-effort.
             }
         }
 
@@ -230,20 +363,15 @@ export class IfcEngine {
         }
     };
 
-    // Turn section-plane mode on/off. Returns the new state.
     setClippingEnabled(enabled: boolean): boolean {
         if (!this.clipper) return false;
         this.clipper.enabled = enabled;
         return enabled;
     }
 
-    // Remove all section planes.
     clearClippingPlanes() {
         this.clipper?.deleteAll();
     }
-
-
-
 
     fitToModel() {
         if (!this.model || !this.world) return;
@@ -256,8 +384,6 @@ export class IfcEngine {
         );
     }
 
-    // Toggle the left mouse button between orbit (rotate) and pan (truck).
-    // Returns the new mode so the UI can reflect it.
     setPanMode(pan: boolean): "pan" | "orbit" {
         if (!this.world) return pan ? "pan" : "orbit";
         const controls = this.world.camera.controls;
@@ -272,18 +398,15 @@ export class IfcEngine {
         this.world.camera.controls.setLookAt(10, 10, 10, 0, 0, 0, true);
     }
 
-    // Hide the currently selected element.
     async hideSelected() {
         if (!this.model || this.selectedLocalId === null || !this.fragments) return;
         await this.model.setVisible([this.selectedLocalId], false);
         await this.fragments.core.update(true);
     }
 
-    // Show only the selected element; hide everything else.
     async isolateSelected() {
         if (!this.model || this.selectedLocalId === null || !this.fragments) return;
 
-        // Collect every localId from the spatial structure.
         let root: any;
         try {
             root = await this.model.getSpatialStructure();
@@ -310,7 +433,6 @@ export class IfcEngine {
         await this.fragments.core.update(true);
     }
 
-    // Restore visibility of all elements (force everything visible).
     async showAll() {
         if (!this.model || !this.fragments) return;
 
@@ -333,7 +455,6 @@ export class IfcEngine {
         await this.fragments.core.update(true);
     }
 
-    // Resolve the durable IFC GUID for a localId (best-effort; null if unavailable).
     async getGuid(localId: number): Promise<string | null> {
         if (!this.model) return null;
         try {
@@ -345,13 +466,8 @@ export class IfcEngine {
         }
     }
 
-    // Return all IfcSpace (room) nodes from the model, with names resolved.
-
-    // Return all IfcSpace (room) entities, with names resolved.
-    // Uses getItemsOfCategories (which yields real localIds), not the spatial
-    // structure tree (where space nodes have null localId in some models).
     async getSpaces(): Promise<{ localId: number; name: string }[]> {
-        if (this.disposed || !this.model) return [];
+        if (!this.model) return [];
 
         let localIds: number[] = [];
         try {
@@ -361,15 +477,13 @@ export class IfcEngine {
             return [];
         }
 
-
-        if (this.disposed || localIds.length === 0) return [];
+        if (localIds.length === 0) return [];
 
         const nameById = new Map<number, string>();
         try {
             const dataArr = await this.model.getItemsData(localIds, {
                 attributesDefault: true,
             });
-            if (this.disposed) return [];
             for (const data of dataArr ?? []) {
                 const id = (data as any)?._localId?.value;
                 const nm = (data as any)?.Name?.value;
@@ -384,38 +498,11 @@ export class IfcEngine {
             name: nameById.get(id) ?? `Space ${id}`,
         }));
     }
+}
 
-    // Highlight a set of elements (e.g. everything under a tree node).
-    private highlightedMany: number[] = [];
-    async highlightElements(localIds: number[]) {
-        if (!this.model || !this.fragments) return;
-
-        // Clear any previous multi-highlight and any single selection highlight.
-        if (this.highlightedMany.length) {
-            await this.model.resetHighlight(this.highlightedMany);
-        }
-        if (this.selectedLocalId !== null) {
-            await this.model.resetHighlight([this.selectedLocalId]);
-            this.selectedLocalId = null;
-        }
-
-        this.highlightedMany = localIds;
-        if (localIds.length) {
-            await this.model.highlight(localIds, this.highlightMaterial);
-        }
-        await this.fragments.core.update(true);
-        // Clear any group highlight from the tree before single selection.
-        if (this.highlightedMany.length) {
-            await this.model.resetHighlight(this.highlightedMany);
-            this.highlightedMany = [];
-        }
-    }
-
-
-    dispose() {
-        this.disposed = true;
-        this.container.removeEventListener("click", this.handleClick);
-        this.container.removeEventListener("dblclick", this.handleDoubleClick);
-        this.components.dispose();
-    }
+// Module-level singleton — created once for the whole app.
+let engineInstance: IfcEngine | null = null;
+export function getIfcEngine(): IfcEngine {
+    if (!engineInstance) engineInstance = new IfcEngine();
+    return engineInstance;
 }

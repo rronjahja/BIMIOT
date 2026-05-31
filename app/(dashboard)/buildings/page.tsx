@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Upload } from "lucide-react";
+import { Upload, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -46,6 +46,32 @@ export default function BuildingsPage() {
         }
     }
 
+    async function handleRename(b: Building) {
+        const name = window.prompt("Rename building", b.name)?.trim();
+        if (!name || name === b.name) return;
+        const res = await fetch(`/api/buildings/${b.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+        });
+        if (res.ok) {
+            const updated: Building = await res.json();
+            setBuildings((prev) =>
+                prev.map((x) => (x.id === b.id ? updated : x))
+            );
+        }
+    }
+
+    async function handleDelete(b: Building) {
+        if (!window.confirm(`Delete "${b.name}"? This also removes its sensors and model file.`)) {
+            return;
+        }
+        const res = await fetch(`/api/buildings/${b.id}`, { method: "DELETE" });
+        if (res.ok) {
+            setBuildings((prev) => prev.filter((x) => x.id !== b.id));
+        }
+    }
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -75,18 +101,19 @@ export default function BuildingsPage() {
                             <TableHead>Name</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Uploaded</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loading ? (
                             <TableRow>
-                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                                     Loading…
                                 </TableCell>
                             </TableRow>
                         ) : buildings.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                                     No buildings yet. Upload an IFC file to begin.
                                 </TableCell>
                             </TableRow>
@@ -105,6 +132,24 @@ export default function BuildingsPage() {
                                     </TableCell>
                                     <TableCell className="text-muted-foreground">
                                         {new Date(b.uploadedAt).toLocaleString()}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <div className="flex items-center justify-end gap-1">
+                                            <button
+                                                onClick={() => handleRename(b)}
+                                                title="Rename"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded hover:bg-accent"
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(b)}
+                                                title="Delete"
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))
