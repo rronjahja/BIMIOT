@@ -9,4 +9,5 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Building'
+export type * from './models/Sensor'
 export type * from './commonInputTypes'

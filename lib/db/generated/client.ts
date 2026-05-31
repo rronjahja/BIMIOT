@@ -46,3 +46,8 @@ export { Prisma }
  * 
  */
 export type Building = Prisma.BuildingModel
+/**
+ * Model Sensor
+ * 
+ */
+export type Sensor = Prisma.SensorModel

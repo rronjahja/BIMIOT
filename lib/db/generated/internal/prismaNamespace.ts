@@ -384,7 +384,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
-  Building: 'Building'
+  Building: 'Building',
+  Sensor: 'Sensor'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -400,7 +401,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "building"
+    modelProps: "building" | "sensor"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -478,6 +479,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Sensor: {
+      payload: Prisma.$SensorPayload<ExtArgs>
+      fields: Prisma.SensorFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SensorFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SensorFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        findFirst: {
+          args: Prisma.SensorFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SensorFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        findMany: {
+          args: Prisma.SensorFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>[]
+        }
+        create: {
+          args: Prisma.SensorCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        createMany: {
+          args: Prisma.SensorCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SensorCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>[]
+        }
+        delete: {
+          args: Prisma.SensorDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        update: {
+          args: Prisma.SensorUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        deleteMany: {
+          args: Prisma.SensorDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SensorUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SensorUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>[]
+        }
+        upsert: {
+          args: Prisma.SensorUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SensorPayload>
+        }
+        aggregate: {
+          args: Prisma.SensorAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSensor>
+        }
+        groupBy: {
+          args: Prisma.SensorGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SensorGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SensorCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SensorCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -525,6 +600,22 @@ export const BuildingScalarFieldEnum = {
 export type BuildingScalarFieldEnum = (typeof BuildingScalarFieldEnum)[keyof typeof BuildingScalarFieldEnum]
 
 
+export const SensorScalarFieldEnum = {
+  id: 'id',
+  buildingId: 'buildingId',
+  elementGuid: 'elementGuid',
+  elementLocalId: 'elementLocalId',
+  type: 'type',
+  name: 'name',
+  targetName: 'targetName',
+  lastValue: 'lastValue',
+  lastReadingAt: 'lastReadingAt',
+  createdAt: 'createdAt'
+} as const
+
+export type SensorScalarFieldEnum = (typeof SensorScalarFieldEnum)[keyof typeof SensorScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -565,6 +656,13 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
     
 
 /**
@@ -678,6 +776,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   building?: Prisma.BuildingOmit
+  sensor?: Prisma.SensorOmit
 }
 
 /* Types for Logging */

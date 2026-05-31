@@ -182,6 +182,7 @@ export type BuildingWhereInput = {
   status?: Prisma.StringFilter<"Building"> | string
   ifcPath?: Prisma.StringNullableFilter<"Building"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"Building"> | Date | string
+  sensors?: Prisma.SensorListRelationFilter
 }
 
 export type BuildingOrderByWithRelationInput = {
@@ -190,6 +191,7 @@ export type BuildingOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   ifcPath?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sensors?: Prisma.SensorOrderByRelationAggregateInput
 }
 
 export type BuildingWhereUniqueInput = Prisma.AtLeast<{
@@ -201,6 +203,7 @@ export type BuildingWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.StringFilter<"Building"> | string
   ifcPath?: Prisma.StringNullableFilter<"Building"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"Building"> | Date | string
+  sensors?: Prisma.SensorListRelationFilter
 }, "id">
 
 export type BuildingOrderByWithAggregationInput = {
@@ -231,6 +234,7 @@ export type BuildingCreateInput = {
   status?: string
   ifcPath?: string | null
   uploadedAt?: Date | string
+  sensors?: Prisma.SensorCreateNestedManyWithoutBuildingInput
 }
 
 export type BuildingUncheckedCreateInput = {
@@ -239,6 +243,7 @@ export type BuildingUncheckedCreateInput = {
   status?: string
   ifcPath?: string | null
   uploadedAt?: Date | string
+  sensors?: Prisma.SensorUncheckedCreateNestedManyWithoutBuildingInput
 }
 
 export type BuildingUpdateInput = {
@@ -247,6 +252,7 @@ export type BuildingUpdateInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   ifcPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sensors?: Prisma.SensorUpdateManyWithoutBuildingNestedInput
 }
 
 export type BuildingUncheckedUpdateInput = {
@@ -255,6 +261,7 @@ export type BuildingUncheckedUpdateInput = {
   status?: Prisma.StringFieldUpdateOperationsInput | string
   ifcPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sensors?: Prisma.SensorUncheckedUpdateManyWithoutBuildingNestedInput
 }
 
 export type BuildingCreateManyInput = {
@@ -305,6 +312,11 @@ export type BuildingMinOrderByAggregateInput = {
   uploadedAt?: Prisma.SortOrder
 }
 
+export type BuildingScalarRelationFilter = {
+  is?: Prisma.BuildingWhereInput
+  isNot?: Prisma.BuildingWhereInput
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
 }
@@ -317,6 +329,97 @@ export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
 
+export type BuildingCreateNestedOneWithoutSensorsInput = {
+  create?: Prisma.XOR<Prisma.BuildingCreateWithoutSensorsInput, Prisma.BuildingUncheckedCreateWithoutSensorsInput>
+  connectOrCreate?: Prisma.BuildingCreateOrConnectWithoutSensorsInput
+  connect?: Prisma.BuildingWhereUniqueInput
+}
+
+export type BuildingUpdateOneRequiredWithoutSensorsNestedInput = {
+  create?: Prisma.XOR<Prisma.BuildingCreateWithoutSensorsInput, Prisma.BuildingUncheckedCreateWithoutSensorsInput>
+  connectOrCreate?: Prisma.BuildingCreateOrConnectWithoutSensorsInput
+  upsert?: Prisma.BuildingUpsertWithoutSensorsInput
+  connect?: Prisma.BuildingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BuildingUpdateToOneWithWhereWithoutSensorsInput, Prisma.BuildingUpdateWithoutSensorsInput>, Prisma.BuildingUncheckedUpdateWithoutSensorsInput>
+}
+
+export type BuildingCreateWithoutSensorsInput = {
+  id?: string
+  name: string
+  status?: string
+  ifcPath?: string | null
+  uploadedAt?: Date | string
+}
+
+export type BuildingUncheckedCreateWithoutSensorsInput = {
+  id?: string
+  name: string
+  status?: string
+  ifcPath?: string | null
+  uploadedAt?: Date | string
+}
+
+export type BuildingCreateOrConnectWithoutSensorsInput = {
+  where: Prisma.BuildingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BuildingCreateWithoutSensorsInput, Prisma.BuildingUncheckedCreateWithoutSensorsInput>
+}
+
+export type BuildingUpsertWithoutSensorsInput = {
+  update: Prisma.XOR<Prisma.BuildingUpdateWithoutSensorsInput, Prisma.BuildingUncheckedUpdateWithoutSensorsInput>
+  create: Prisma.XOR<Prisma.BuildingCreateWithoutSensorsInput, Prisma.BuildingUncheckedCreateWithoutSensorsInput>
+  where?: Prisma.BuildingWhereInput
+}
+
+export type BuildingUpdateToOneWithWhereWithoutSensorsInput = {
+  where?: Prisma.BuildingWhereInput
+  data: Prisma.XOR<Prisma.BuildingUpdateWithoutSensorsInput, Prisma.BuildingUncheckedUpdateWithoutSensorsInput>
+}
+
+export type BuildingUpdateWithoutSensorsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  ifcPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BuildingUncheckedUpdateWithoutSensorsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.StringFieldUpdateOperationsInput | string
+  ifcPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type BuildingCountOutputType
+ */
+
+export type BuildingCountOutputType = {
+  sensors: number
+}
+
+export type BuildingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  sensors?: boolean | BuildingCountOutputTypeCountSensorsArgs
+}
+
+/**
+ * BuildingCountOutputType without action
+ */
+export type BuildingCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BuildingCountOutputType
+   */
+  select?: Prisma.BuildingCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * BuildingCountOutputType without action
+ */
+export type BuildingCountOutputTypeCountSensorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SensorWhereInput
+}
 
 
 export type BuildingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -325,6 +428,8 @@ export type BuildingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   status?: boolean
   ifcPath?: boolean
   uploadedAt?: boolean
+  sensors?: boolean | Prisma.Building$sensorsArgs<ExtArgs>
+  _count?: boolean | Prisma.BuildingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["building"]>
 
 export type BuildingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -352,10 +457,18 @@ export type BuildingSelectScalar = {
 }
 
 export type BuildingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "status" | "ifcPath" | "uploadedAt", ExtArgs["result"]["building"]>
+export type BuildingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  sensors?: boolean | Prisma.Building$sensorsArgs<ExtArgs>
+  _count?: boolean | Prisma.BuildingCountOutputTypeDefaultArgs<ExtArgs>
+}
+export type BuildingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type BuildingIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $BuildingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Building"
-  objects: {}
+  objects: {
+    sensors: Prisma.$SensorPayload<ExtArgs>[]
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
@@ -756,6 +869,7 @@ readonly fields: BuildingFieldRefs;
  */
 export interface Prisma__BuildingClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  sensors<T extends Prisma.Building$sensorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Building$sensorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SensorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -807,6 +921,10 @@ export type BuildingFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * Filter, which Building to fetch.
    */
   where: Prisma.BuildingWhereUniqueInput
@@ -825,6 +943,10 @@ export type BuildingFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extensio
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * Filter, which Building to fetch.
    */
   where: Prisma.BuildingWhereUniqueInput
@@ -842,6 +964,10 @@ export type BuildingFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Omit specific fields from the Building
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
   /**
    * Filter, which Building to fetch.
    */
@@ -891,6 +1017,10 @@ export type BuildingFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extension
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * Filter, which Building to fetch.
    */
   where?: Prisma.BuildingWhereInput
@@ -938,6 +1068,10 @@ export type BuildingFindManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Omit specific fields from the Building
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
   /**
    * Filter, which Buildings to fetch.
    */
@@ -987,6 +1121,10 @@ export type BuildingCreateArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * The data needed to create a Building.
    */
   data: Prisma.XOR<Prisma.BuildingCreateInput, Prisma.BuildingUncheckedCreateInput>
@@ -1032,6 +1170,10 @@ export type BuildingUpdateArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Omit specific fields from the Building
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
   /**
    * The data needed to update a Building.
    */
@@ -1099,6 +1241,10 @@ export type BuildingUpsertArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * The filter to search for the Building to update in case it exists.
    */
   where: Prisma.BuildingWhereUniqueInput
@@ -1125,6 +1271,10 @@ export type BuildingDeleteArgs<ExtArgs extends runtime.Types.Extensions.Internal
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
+  /**
    * Filter which Building to delete.
    */
   where: Prisma.BuildingWhereUniqueInput
@@ -1145,6 +1295,30 @@ export type BuildingDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
+ * Building.sensors
+ */
+export type Building$sensorsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Sensor
+   */
+  select?: Prisma.SensorSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Sensor
+   */
+  omit?: Prisma.SensorOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SensorInclude<ExtArgs> | null
+  where?: Prisma.SensorWhereInput
+  orderBy?: Prisma.SensorOrderByWithRelationInput | Prisma.SensorOrderByWithRelationInput[]
+  cursor?: Prisma.SensorWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SensorScalarFieldEnum | Prisma.SensorScalarFieldEnum[]
+}
+
+/**
  * Building without action
  */
 export type BuildingDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1156,4 +1330,8 @@ export type BuildingDefaultArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Omit specific fields from the Building
    */
   omit?: Prisma.BuildingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BuildingInclude<ExtArgs> | null
 }

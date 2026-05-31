@@ -51,7 +51,8 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
-  Building: 'Building'
+  Building: 'Building',
+  Sensor: 'Sensor'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -76,6 +77,22 @@ export const BuildingScalarFieldEnum = {
 } as const
 
 export type BuildingScalarFieldEnum = (typeof BuildingScalarFieldEnum)[keyof typeof BuildingScalarFieldEnum]
+
+
+export const SensorScalarFieldEnum = {
+  id: 'id',
+  buildingId: 'buildingId',
+  elementGuid: 'elementGuid',
+  elementLocalId: 'elementLocalId',
+  type: 'type',
+  name: 'name',
+  targetName: 'targetName',
+  lastValue: 'lastValue',
+  lastReadingAt: 'lastReadingAt',
+  createdAt: 'createdAt'
+} as const
+
+export type SensorScalarFieldEnum = (typeof SensorScalarFieldEnum)[keyof typeof SensorScalarFieldEnum]
 
 
 export const SortOrder = {

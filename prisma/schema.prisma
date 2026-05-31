@@ -18,4 +18,22 @@ model Building {
   status     String   @default("Processing")
   ifcPath    String?
   uploadedAt DateTime @default(now())
+  sensors    Sensor[]
+}
+
+
+model Sensor {
+  id              String    @id @default(uuid())
+  buildingId      String
+  building        Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  elementGuid     String?
+  elementLocalId  Int
+  type            String
+  name            String
+  targetName      String?
+  lastValue       Float?
+  lastReadingAt   DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([buildingId])
 }
